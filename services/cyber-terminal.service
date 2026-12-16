@@ -1,12 +1,31 @@
 [Unit]
+# SECURITY WARNING: ttyd runs as root with -W (writable) terminal access.
+# Anyone with network access to this port who passes the login check gets
+# a full root shell. Bind ttyd to localhost / a VPN (e.g. Tailscale) only,
+# and/or put it behind an authenticated reverse proxy. Prefer running
+# as a dedicated non-root user (see User= note below) wherever possible.
 Description=Cyber Ops Web Terminal
 After=network.target
 
 [Service]
 ExecStart=/usr/bin/ttyd -p 7681 -b /terminal -W login
+# NOTE: Dedicated unprivileged user preferred (e.g. User=ttyd). Kept as
+# root here only because this deployment relies on immediate root login;
+# revisit when migrating to a restricted account.
 User=root
 Group=root
 Restart=always
+RestartSec=5
+StartLimitBurst=5
+StartLimitIntervalSec=60
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=full
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+CapabilityBoundingSet=
 
 [Install]
 WantedBy=multi-user.target

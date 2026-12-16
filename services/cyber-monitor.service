@@ -7,6 +7,17 @@ ExecStart=/usr/bin/glances -w -t 2 --url-prefix /glances
 User=evan
 Group=evan
 Restart=always
+RestartSec=5
+StartLimitBurst=5
+StartLimitIntervalSec=60
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=full
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK AF_PACKET
+CapabilityBoundingSet=
 
 [Install]
 WantedBy=multi-user.target

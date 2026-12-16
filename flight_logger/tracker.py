@@ -1,5 +1,8 @@
-import time, json, sqlite3, math, os
+import time, json, sqlite3, math, os, logging
 from datetime import datetime
+
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+
 JSON_SOURCE = "/run/readsb/aircraft.json"
 DB_FILE = os.path.join(os.path.dirname(__file__), "flights.db")
 MY_LAT = 31.32; MY_LON = -92.43
@@ -15,14 +18,23 @@ def init_db():
 def update_log():
     try:
         with open(JSON_SOURCE, 'r') as f: data = json.load(f)
-    except: return
+    except (IOError, json.JSONDecodeError) as e:
+        logging.error(f"Failed to read/parse {JSON_SOURCE}: {e}")
+        return
     conn = sqlite3.connect(DB_FILE); c = conn.cursor(); now = datetime.now()
     for ac in data.get('aircraft', []):
         hex_c = ac.get('hex'); 
         if not hex_c: continue
         flight = ac.get('flight', '').strip(); reg = ac.get('r', '').strip()
-        alt = ac.get('alt_baro', 0); speed = ac.get('gs', 0)
-        if alt == "ground": alt = 0
+        try:
+            alt_val = ac.get('alt_baro', 0)
+            alt = 0 if alt_val == "ground" else int(alt_val)
+            speed = int(ac.get('gs', 0))
+        except (ValueError, TypeError):
+            alt = 0
+            speed = 0
+            logging.warning(f"Non-numeric alt/speed for {hex_c}: alt={ac.get('alt_baro')}, gs={ac.get('gs')}")
+            
         dist = 0.0
         if 'lat' in ac and 'lon' in ac: dist = get_distance(MY_LAT, MY_LON, ac['lat'], ac['lon'])
         c.execute("SELECT * FROM flights WHERE hex=?", (hex_c,))
