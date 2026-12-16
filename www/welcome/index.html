@@ -1,1 +1,39 @@
-<html><body style="background-color: #111; color: #0f0;"><h1>Welcome to Ops Center</h1></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OPS CENTER // WELCOME</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #001100;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+        }
+        #globe-canvas {
+            position: fixed;
+            inset: 0;
+            display: block;
+        }
+        .welcome-text {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding-top: 40px;
+            pointer-events: none;
+            text-shadow: 0 0 8px #00ff00;
+        }
+        .welcome-text p { color: #008800; }
+    </style>
+</head>
+<body>
+    <canvas id="globe-canvas" aria-hidden="true"></canvas>
+    <div class="welcome-text">
+        <h1>WELCOME TO OPS CENTER</h1>
+        <p>Select a module from the sidebar to begin.</p>
+    </div>
+    <script src="../globe.js"></script>
+</body>
+</html>

@@ -1,70 +1,85 @@
 // --- WIREFRAME GLOBE ---
-const gc = document.getElementById("globe-canvas");
-const gCtx = gc.getContext("2d");
+// Renders a rotating point-sphere on a <canvas id="globe-canvas"> element.
+// If the canvas element is absent the script exits quietly instead of throwing.
+(function () {
+    const gc = document.getElementById("globe-canvas");
+    if (!gc) return;
+    const gCtx = gc.getContext("2d");
+    if (!gCtx) return;
 
-let sphere = { points: [], rotation: 0 };
-const radius = 250;
-const numPoints = 600;
+    const sphere = { points: [], rotation: 0 };
+    const numPoints = 600;
+    const GOLDEN_ANGLE = 2.399963; // ~2*pi/phi^2, Fibonacci sphere increment
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function resizeGlobe() {
-    gc.width = window.innerWidth;
-    gc.height = window.innerHeight;
-    initGlobe();
-}
-
-/**
- * Initializes the 3D sphere points using a Fibonacci Sphere algorithm.
- * This ensures an even distribution of points on the sphere surface.
- */
-function initGlobe() {
-    sphere.points = [];
-    for (let i = 0; i < numPoints; i++) {
-        // Fibonacci Sphere Algorithm for even distribution
-        const y = 1 - (i / (numPoints - 1)) * 2;
-        const radiusAtY = Math.sqrt(1 - y * y);
-        const theta = i * 2.39996; // Golden angle increment
-
-        const x = Math.cos(theta) * radiusAtY;
-        const z = Math.sin(theta) * radiusAtY;
-        sphere.points.push({x: x * radius, y: y * radius, z: z * radius});
+    function sphereRadius() {
+        return Math.max(40, Math.min(gc.width, gc.height) / 2 - 24);
     }
-}
 
-/**
- * Renders the rotating wireframe globe.
- * Applies 3D rotation math and simple perspective projection.
- */
-function drawGlobe() {
-    gCtx.clearRect(0, 0, gc.width, gc.height);
-    const cx = gc.width / 2;
-    const cy = gc.height / 2;
+    function resizeGlobe() {
+        gc.width = window.innerWidth;
+        gc.height = window.innerHeight;
+        initGlobe();
+    }
 
-    sphere.rotation += 0.005;
+    /**
+     * Initializes the 3D sphere points using a Fibonacci Sphere algorithm.
+     * This ensures an even distribution of points on the sphere surface.
+     */
+    function initGlobe() {
+        const radius = sphereRadius();
+        sphere.radius = radius;
+        sphere.points = [];
+        for (let i = 0; i < numPoints; i++) {
+            const y = 1 - (i / (numPoints - 1)) * 2;
+            const radiusAtY = Math.sqrt(Math.max(0, 1 - y * y));
+            const theta = i * GOLDEN_ANGLE;
 
-    gCtx.fillStyle = "#00ff00";
+            const x = Math.cos(theta) * radiusAtY;
+            const z = Math.sin(theta) * radiusAtY;
+            sphere.points.push({ x: x * radius, y: y * radius, z: z * radius });
+        }
+    }
 
-    sphere.points.forEach(p => {
-        // Rotate around Y axis
-        const rx = p.x * Math.cos(sphere.rotation) - p.z * Math.sin(sphere.rotation);
-        const rz = p.x * Math.sin(sphere.rotation) + p.z * Math.cos(sphere.rotation);
+    /**
+     * Renders the rotating wireframe globe.
+     * Applies 3D rotation math and simple perspective projection.
+     * Only front-hemisphere points (rz > 0) are drawn, with alpha
+     * scaled by depth so the near side reads brighter than the limb.
+     */
+    function drawGlobe() {
+        gCtx.clearRect(0, 0, gc.width, gc.height);
+        const cx = gc.width / 2;
+        const cy = gc.height / 2;
+        const radius = sphere.radius || sphereRadius();
 
-        // Simple perspective
-        const scale = 400 / (400 - rz);
-        const x2d = rx * scale + cx;
-        const y2d = p.y * scale + cy;
-        const size = 1.5 * scale;
+        if (!reduceMotion) sphere.rotation += 0.005;
+        const cosR = Math.cos(sphere.rotation);
+        const sinR = Math.sin(sphere.rotation);
 
-        if(scale > 0) { // Only draw front points
-            gCtx.globalAlpha = Math.max(0.1, (scale - 0.5)); // Fade back points
+        gCtx.fillStyle = "#00ff00";
+
+        for (const p of sphere.points) {
+            const rx = p.x * cosR - p.z * sinR;
+            const rz = p.x * sinR + p.z * cosR;
+
+            if (rz <= 0) continue; // back hemisphere — culled
+
+            const scale = 400 / (400 - rz);
+            const x2d = rx * scale + cx;
+            const y2d = p.y * scale + cy;
+            const size = 1.5 * scale;
+
+            gCtx.globalAlpha = 0.25 + 0.75 * (rz / radius);
             gCtx.beginPath();
             gCtx.arc(x2d, y2d, size, 0, Math.PI * 2);
             gCtx.fill();
         }
-    });
-    requestAnimationFrame(drawGlobe);
-}
+        gCtx.globalAlpha = 1;
+        requestAnimationFrame(drawGlobe);
+    }
 
-// Initial setup and event listener
-window.addEventListener('resize', resizeGlobe);
-initGlobe();
-drawGlobe();
+    window.addEventListener("resize", resizeGlobe);
+    resizeGlobe();
+    drawGlobe();
+})();

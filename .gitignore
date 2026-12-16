@@ -21,7 +21,12 @@ __pycache__/
 .coverage.*
 .hypothesis/
 *.sqlite3
-*.db # For flight_logger/flights.db
+# SQLite databases (e.g. flight_logger/flights.db is created by tracker.py init_db())
+*.db
+
+# Generated aircraft intel dossiers (intel_images/<hex>.json), produced by intel_gatherer.py
+# Regenerate locally; do not commit the data store.
+intel_images/
 
 # Web Assets
 node_modules/
